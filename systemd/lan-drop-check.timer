@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily LAN drop check
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Timer]
+OnCalendar=*-*-* 20:00
+Persistent=true
+
+[Install]
+WantedBy=graphical-session.target

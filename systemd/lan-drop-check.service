@@ -1,0 +1,7 @@
+[Unit]
+Description=Notify only if the LAN card dropped off PCIe again, or the ASPM fix is no longer active
+
+[Service]
+Type=oneshot
+StateDirectory=lan-drop-check
+ExecStart=/bin/sh -c 'n=$$(journalctl -q --cursor-file="$$STATE_DIRECTORY/cursor" _TRANSPORT=kernel -g "PCIe link lost" -o short-iso | cut -c1-16); if [ -n "$$n" ]; then echo "new drops: $$n"; notify-send -u critical -a "LAN check" "LAN dropped again" "$$n"; fi; if ! grep -qF "[performance]" /sys/module/pcie_aspm/parameters/policy; then echo "ASPM fix not active"; notify-send -u critical -a "LAN check" "LAN fix is no longer active" "pcie_aspm.policy=performance is not in effect"; fi'
