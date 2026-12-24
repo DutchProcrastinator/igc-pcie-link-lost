@@ -1,6 +1,6 @@
 # igc-pcie-link-lost
 
-Findings, a candidate fix and a quiet monitor for an onboard **Intel I225-V** network card that randomly drops off the PCIe bus under Linux:
+Findings, a fix that looks effective, and a quiet monitor for an onboard **Intel I225-V** network card that randomly drops off the PCIe bus under Linux:
 
 ```
 igc 0000:08:00.0 eno1: PCIe link lost, device now detached
@@ -9,7 +9,7 @@ igc: Failed to read reg 0xc030!
 
 The network stays dead until the card is re-detected or the PC is rebooted.
 
-> **Status (2026-12-17): fix applied, not yet proven.** There have been no drops since, but only minutes have passed. First verdict planned for 2026-12-24. See the [drop log](#drop-log).
+> **Status (2026-12-24): looks fixed.** No drops in 68 hours of running time with the fix, against 8 drops in 108 hours before it. That is strong evidence on one PC, not proof. See the [drop log](#drop-log).
 
 ## The short version
 
@@ -23,7 +23,7 @@ The network stays dead until the card is re-detected or the PC is rebooted.
 | CPU | AMD Ryzen 7 7800X3D |
 | Network card | Intel I225-V `8086:15f3` rev 03, firmware `1082:8770`, behind the chipset's PCIe switch |
 | Driver | in-kernel `igc` |
-| OS | Fedora 45, kernels 7.3.6 to 7.3.9 |
+| OS | Fedora 45, kernels 7.3.6 to 7.3.10 |
 | Link | 1 Gb/s, EEE (Ethernet power saving) already disabled |
 
 ## Drop log
@@ -40,7 +40,17 @@ Logs start on 2026-12-06; earlier drops are not recorded.
 | 6 | 2026-12-14 | 7.3.8 | `pcie_aspm=off pcie_port_pm=off` | 8.8 h |
 | 7 | 2026-12-15 | 7.3.8 | `pcie_aspm=off pcie_port_pm=off` | 1.7 h |
 | 8 | 2026-12-17 | 7.3.9 | `pcie_aspm=off pcie_port_pm=off` | 7.2 h |
-| – | from 2026-12-17 | 7.3.9 | `pcie_aspm.policy=performance pcie_port_pm=off` | *being tested* |
+
+Running time and drops per setting, as of 2026-12-24:
+
+| PCIe options | Boots | Running time | Drops |
+|---|---|---|---|
+| none | 14 | 16.7 h | 2 |
+| `pcie_aspm=off` | 8 | 22.1 h | 1 |
+| `pcie_aspm=off pcie_port_pm=off` | 18 | 69.3 h | 5 |
+| **`pcie_aspm.policy=performance pcie_port_pm=off`** | 12 | 68.1 h | **0** |
+
+At the earlier rate, about 5 drops would be expected in 68 hours. If the fix did nothing, a gap this long would have roughly a 2% chance.
 
 ## Findings
 
@@ -57,15 +67,16 @@ Logs start on 2026-12-06; earlier drops are not recorded.
 
 **Suspected, not proven**
 
-- ASPM L1 causes the drops. The card's own `Disabled` reading was taken after it had been removed and re-detected, which probably reset it. Its state before the drop is unknown.
+- ASPM L1 causes the drops. The test result supports this, but the card's own `Disabled` reading before the fix was taken after it had been removed and re-detected, which probably reset it. Its state before the drop is unknown.
 - Re-detecting the card may prevent further drops until reboot for the same reason. This is weak evidence, because the PC was usually shut down within hours.
+- Whether `pcie_port_pm=off` is also needed is unknown. It stayed set during the test.
 
 **Ruled out**
 
 - A single bad kernel: it happens on several versions.
 - `pcie_port_pm=off` as a sufficient fix: five drops happened with it set.
 
-## The fix being tested
+## The fix
 
 Check the current state first. Replace the addresses with your card and the port above it (`lspci -tv` shows the tree):
 

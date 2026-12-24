@@ -1,10 +1,10 @@
 # HANDOFF.md
 
 ## Completed
-Documented the findings, applied the fix, and installed and tested the daily monitor.
+Documented the findings, applied the fix, installed the daily monitor, and did the one-week check.
 
 ## Current State
-Fix active since 2026-12-17 and under test. Public repo, branch `main`.
+Fix active since 2026-12-17: 0 drops in 68 h of running time, against 8 in 108 h before. Public repo, branch `main`.
 
 ## Next Step
-On 2026-12-24, check for new drops and update the status and drop log in `README.md`, then `TASKS.md`.
+Nothing urgent. If the monitor reports a drop, update the status and drop log in `README.md`, then `TASKS.md`.
